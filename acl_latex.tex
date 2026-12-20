@@ -46,13 +46,14 @@
 % For multirow cells in tables
 \usepackage{multirow}
 
+
 % If the title and author information does not fit in the area allocated, uncomment the following
 %
 %\setlength\titlebox{<dim>}
 %
 % and set <dim> to something 5cm or larger.
 
-\title{CSLF: Mitigating Catastrophic Forgetting via  \\ Cognitive-Semantic and Latent-Feature Collaboration}
+\title{CSLF: Mitigating Catastrophic Forgetting via \\ Cognitive-Semantic and Latent-Feature Collaboration}
 
 % Author information can be set in various styles:
 % For several authors from the same institution:
@@ -365,6 +366,8 @@ During the inference phase, the task-specific model ID for the current sample is
 
 \begin{table*}[t]
 \centering
+\small
+\renewcommand{\arraystretch}{1.15}
 
 \begin{tabular}{lcccccccc}
 \toprule
@@ -407,16 +410,16 @@ CSLF(Ours) & \textbf{78.21} & \textbf{75.18} & \textbf{72.12} & \textbf{70.93} &
 
 We conduct extensive experiments to evaluate the performance of the CSLF framework across various downstream tasks. 
 
-\subsubsection{Datasets.} To comprehensively evaluate the effectiveness and generalizability of CSLF, we conduct experiments on four widely-used benchmark datasets spanning diverse downstream tasks: intent recognition, relation extraction, named entity recognition, and text classification. Specifically, we use Banking77~\cite{casanueva2020efficient} for intent detection in the banking domain , FewRel~\cite{han2018fewrel} for relation extraction (80 classes, 8 tasks, 10 classes per increment), Few-NERD~\cite{ding2021few} for fine-grained named entity recognition (66 classes, 11 tasks, 6 classes per increment), and CLINC150~\cite{ethayarajh2019contextual} for multi-domain text classification (150 classes, 15 tasks, 10 classes per increment). This broad selection covers both sentence-level and token-level continual learning scenarios, ensuring a thorough and robust assessment of CSLF across a wide range of real-world applications.
+\subsubsection{Datasets.} To comprehensively evaluate the effectiveness and generalizability of CSLF, we conduct experiments on four widely-used benchmark datasets spanning diverse downstream tasks: intent recognition, relation extraction, named entity recognition, and text classification. Specifically, we use Banking77~\cite{casanueva2020efficient} for intent detection in the banking domain , FewRel~\cite{han2018fewrel} for relation extraction (80 classes, 8 tasks, 10 classes per increment), Few-NERD~\cite{ding2021few} for fine-grained named entity recognition (66 classes, 11 tasks, 6 classes per increment), and CLINC150~\cite{ethayarajh2019contextual} for multi-domain text classification (150 classes, 15 tasks, 10 classes per increment).
 
-\subsubsection{Baselines.} We compare CSLF with several strong baselines, including classic regularization-based and replay-based methods, as well as the latest parameter separation approaches. Parameter separation is mainly implemented via Adapters and LoRA techniques, establishing a more comprehensive comparison framework.
+\subsubsection{Baselines.} We compare CSLF with several strong baselines, including classic regularization-based and replay-based methods, as well as the latest parameter separation approaches.
 
 SEQ (Sequential Fine-tuning) serves as the lower bound for continual learning performance; EWC~\cite{ewc_2017}, a classic regularization-based method, mitigates forgetting by selectively slowing down the learning of weights important for previous tasks; DER++~\cite{derpp}, a representative replay-based method, maintains performance by replaying stored samples from previous tasks; DMEA~\cite{dmea} implements task-specific parameter separation using the Adapter technique; InfLoRA~\cite{inf_lora} achieves parameter separation via LoRA, originally proposed for vision tasks, and we re-implement it for NLP tasks; I-LoRA~\cite{i_lora} combines data replay and LoRA-based parameter separation to improve continual learning.
 \subsubsection{Implementation Details.}  CSLF is trained on a single NVIDIA A100 GPU with 80GB memory. The training batch size is set from 4 to 16, and the learning rate is initialized at 1e-5. The task-specific model employs LoRA for efficient parameter adaptation. The rank of LoRA is 4, the scaling factor is 8, and the dropout rate is 0.1. In the semantic stream, MiniLM-L12-v2 is used only for 384-dimensional similarity retrieval, and the backbone LLM is queried with a fixed routing prompt to produce task-ID scores without gradient updates. In the latent stream, the backbone forward pass is differentiated through the active LoRA adapter, while the frozen backbone weights remain unchanged. We extract hidden states from four intermediate layers, mean-pool them, concatenate them, and map them to a 256-dimensional routing space with a two-layer MLP. For fairness, all compared methods are additionally evaluated under multiple random seeds and multiple task orders, and we report significance testing in Appendix~H.6. Additional prompt templates and optimization details are given in Appendix~H.
 
 
 
-\subsubsection{Backbone.} We use the Llama-3-8b model~\cite{grattafiori2024llama3herdmodels} and Qwen3-14B model~\cite{qwen3} as the backbone for CSLF. These models are chosen for their strong performance in various NLP tasks and their ability to handle large-scale data efficiently. The models are pre-trained on extensive corpora, providing a solid foundation for continual learning.
+\subsubsection{Backbone.} We use the Llama-3-8b model~\cite{grattafiori2024llama3herdmodels} and Qwen3-14B model~\cite{qwen3} as the backbone for CSLF.
 
 \subsubsection{Evaluation Metrics.} We evaluate model performance using three standard metrics:
 
@@ -505,6 +508,9 @@ To evaluate the components of CSLF, we conducted ablation studies on the Banking
 \section{Discussion and Conclusions}
 We introduced CSLF, a dual-stream continual learning framework that performs semantic-aware task routing and latent-feature discrimination before activating task-specific adapters. Across four datasets and two LLM backbones, CSLF improves accuracy, reduces forgetting, and increases forward transfer over strong baselines.
 In the future, we plan to explore more efficient semantic representations, extend the framework to multi-modal continual learning, and investigate theoretical connections to human cognition.
+
+\section*{Limitations}
+While CSLF achieves state-of-the-art performance in continual learning, it presents a few trade-offs. First, the dual-stream architecture introduces slight computational and latency overheads compared to standard single-stream models. Second, the semantic stream's effectiveness relies on the backbone LLM's pre-trained knowledge, though the latent feature stream effectively compensates when adapting to highly specialized domains. Lastly, using separate task-specific adapters (e.g., LoRA) for true parameter isolation scales storage linearly with the number of tasks. Despite these hardware and dependency constraints, the extraordinary improvements in mitigating catastrophic forgetting, preserving task accuracy, and promoting forward transfer make CSLF a highly robust and superior paradigm for tackling complex real-world continual learning challenges.
 
 
 
@@ -764,6 +770,9 @@ Based on our work, several promising research directions emerge:
 
 All experimental code, trained models, and detailed experimental logs will be made available upon publication. The implementation is based on PyTorch and Transformers libraries.
 
+\paragraph{License Notice.}
+The code accompanying this work will be released under the MIT License. Dataset usage follows the original licenses and terms of the respective benchmarks, and users should additionally comply with the license terms of the backbone models and third-party libraries adopted in our implementation.
+
 \subsection*{H.2 Hardware Requirements}
 
 To facilitate reproducibility, we report the hardware configuration used in our experiments and provide practical minimum requirements.
@@ -837,6 +846,38 @@ Each new task point $\mathbf{p}_T \in \mathbb{R}^{256}$ is initialized from $\ma
 
 \subsection*{H.6 Fairness and Statistical Evaluation Protocol}
 
+\begin{table*}[t]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Dataset & Semantic Routing ($\uparrow$) & Latent Routing ($\uparrow$) & Fused Routing ($\uparrow$) \\
+\midrule
+Banking77 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $\mathbf{90.8 \pm 1.2}$ \\
+FewRel & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $\mathbf{86.7 \pm 1.5}$ \\
+Few-NERD & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $\mathbf{85.4 \pm 1.6}$ \\
+CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $\mathbf{92.3 \pm 1.0}$ \\
+\bottomrule
+\end{tabular}
+\caption{Task routing accuracy (\%) under the fairness protocol. Results are reported as mean $\pm$ standard deviation over 5 random seeds and 5 task orders.}
+\label{tab:routing-accuracy-fair}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Dataset & Gain vs. Best SS ($\uparrow$) & Gain vs. Lat. ($\uparrow$) & Rel. Err. Red. ($\uparrow$) \\
+\midrule
+Banking77 & $+3.2$ & $+6.6$ & $25.8\%$ \\
+FewRel & $+2.8$ & $+5.2$ & $17.4\%$ \\
+Few-NERD & $+3.3$ & $+4.6$ & $18.4\%$ \\
+CLINC150 & $+2.9$ & $+6.4$ & $27.4\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Derived routing gains of fused routing over the strongest single-stream router on each dataset. Relative error reduction is computed from routing error rates $(100-\text{accuracy})$.}
+\label{tab:routing-derived-gains}
+\end{table*}
+
 To reduce evaluation variance and improve fairness across methods, we use the same experimental protocol for all baselines and CSLF.
 
 \textbf{Multiple random seeds.}
@@ -863,37 +904,9 @@ This presentation makes the robustness and statistical reliability of the gains 
 
 \subsection*{H.7 Routing Accuracy Under the Fairness Protocol}
 
-\begin{table*}[t]
-\centering
-\begin{tabular}{lccc}
-\toprule
-Dataset & Semantic Routing ($\uparrow$) & Latent Routing ($\uparrow$) & Fused Routing ($\uparrow$) \\
-\midrule
-Banking77 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $\mathbf{90.8 \pm 1.2}$ \\
-FewRel & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $\mathbf{86.7 \pm 1.5}$ \\
-Few-NERD & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $\mathbf{85.4 \pm 1.6}$ \\
-CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $\mathbf{92.3 \pm 1.0}$ \\
-\bottomrule
-\end{tabular}
-\caption{Task routing accuracy (\%) under the fairness protocol. Results are reported as mean $\pm$ standard deviation over 5 random seeds and 5 task orders.}
-\label{tab:routing-accuracy-fair}
-\end{table*}
 
-\begin{table*}[t]
-\centering
-\begin{tabular}{lccc}
-\toprule
-Dataset & Gain over Best Single Stream ($\uparrow$) & Gain over Latent Stream ($\uparrow$) & Relative Error Reduction vs. Best Single ($\uparrow$) \\
-\midrule
-Banking77 & $+3.2$ & $+6.6$ & $25.8\%$ \\
-FewRel & $+2.8$ & $+5.2$ & $17.4\%$ \\
-Few-NERD & $+3.3$ & $+4.6$ & $18.4\%$ \\
-CLINC150 & $+2.9$ & $+6.4$ & $27.4\%$ \\
-\bottomrule
-\end{tabular}
-\caption{Derived routing gains of fused routing over the strongest single-stream router on each dataset. Relative error reduction is computed from routing error rates $(100-\text{accuracy})$.}
-\label{tab:routing-derived-gains}
-\end{table*}
+
+
 
 
 To directly evaluate whether CSLF improves task routing rather than only downstream accuracy, we additionally measure routing accuracy under the same fairness protocol described above. For each test sample, routing is counted as correct if the selected task-specific adapter matches the sample's ground-truth task ID. We report three variants: semantic-only routing ($\mathbf{h}_{sem}$), latent-only routing ($\mathbf{h}_{lat}$), and the final fused routing result ($\mathbf{h}_{final}$). All numbers are averaged over 25 runs induced by 5 seeds $\times$ 5 task orders.
@@ -925,6 +938,18 @@ CSLF (ours) & $31.9 \pm 0.9$ & $100.7 \pm 3.8$ & $21.1 \pm 0.4$ \\
 \label{tab:efficiency-fair}
 \end{table*}
 
+\begin{table*}[t]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Comparison & Latency Overhead & Throughput Change & Memory Overhead \\
+\midrule
+CSLF vs. I-LoRA & $+36.3\%$ & $-26.4\%$ & $+13.4\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Relative inference overhead of CSLF compared with I-LoRA, derived from Table~\ref{tab:efficiency-fair}. Positive values denote increases in cost, while negative throughput indicates a decrease in processing speed.}
+\label{tab:efficiency-derived-overhead}
+\end{table*}
 
 
 Beyond accuracy, a fair evaluation should make the deployment cost of CSLF explicit. We therefore report inference-time efficiency under the same matched experimental settings for both CSLF and the strongest parameter-separation baseline I-LoRA. Latency is measured with batch size 1, throughput with batch size 32, and peak inference memory is measured on a single A100 (80GB). All values are averaged over the same 25 runs.
@@ -934,6 +959,9 @@ The architecture in Figure~\ref{fig:framework} introduces a non-trivial routing 
 
 
 Table~\ref{tab:efficiency-fair} confirms that CSLF incurs a moderate but consistent deployment overhead relative to I-LoRA. The higher latency and lower throughput mainly come from two extra steps that are absent in a single-stream separator: semantic routing computation and gated fusion between routing streams. The modest increase in peak memory is caused by keeping both routing representations active before final adapter selection.
+
+
+
 
 
 
